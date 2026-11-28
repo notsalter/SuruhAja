@@ -121,7 +121,7 @@ if ('serviceWorker' in navigator) {
                 </div>
                 <div class="col-md-6">
                     <div class="card">
-                        <img src="img/Belanja dan Pembelian.png" class="card-img-top" alt="Layanan Belanja dan Pembelian">
+                        <img src="img/belanja-dan-pembelian.png" class="card-img-top" alt="Layanan Belanja dan Pembelian">
                         <div class="card-body">
                             <h5 class="card-title">Belanja dan Pembelian</h5>
                             <p class="card-text">Bantu belanja kebutuhan harian hingga pemesanan barang tertentu.</p>
