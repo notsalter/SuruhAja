@@ -1,8 +1,9 @@
 <?php
 // config.php
-// Load environment variables from .env if present
-if (file_exists(__DIR__.'/.env')) {
-    $lines = file(__DIR__.'/.env', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+// Load environment variables from the project root .env if present
+$envFile = dirname(__DIR__) . '/.env';
+if (file_exists($envFile)) {
+    $lines = file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
     foreach ($lines as $line) {
         if (strpos($line, '=') !== false && $line[0] !== '#') {
             list($key, $value) = explode('=', $line, 2);
