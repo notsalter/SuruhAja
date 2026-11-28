@@ -63,8 +63,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         // Konfigurasi Midtrans
         require 'vendor/autoload.php'; // Pastikan path ini sesuai dengan lokasi autoload.php Anda
-        \Midtrans\Config::$serverKey = 'SB-Mid-server-Y_CLq_xm4dwRbb0xQquJVGv1'; // Ganti dengan server key Anda
-        \Midtrans\Config::$isProduction = false; // Set ke true jika Anda ingin menggunakan mode produksi
+        \Midtrans\Config::$serverKey = getenv('MIDTRANS_SERVER_KEY') ?: '';
+        \Midtrans\Config::$isProduction = filter_var(getenv('MIDTRANS_IS_PRODUCTION') ?: 'false', FILTER_VALIDATE_BOOLEAN);
 
         // Buat transaksi
         // Get service name for item details
@@ -247,7 +247,8 @@ $svc_res = $svc_stmt->get_result();
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
-    <script type="text/javascript" src="https://app.sandbox.midtrans.com/snap/snap.js" data-client-key="SB-Mid-client-gWVLWvHL4VWGd-L7"></script>
+    <?php $midtransSnapBase = filter_var(getenv('MIDTRANS_IS_PRODUCTION') ?: 'false', FILTER_VALIDATE_BOOLEAN) ? 'https://app.midtrans.com' : 'https://app.sandbox.midtrans.com'; ?>
+    <script type="text/javascript" src="<?php echo $midtransSnapBase; ?>/snap/snap.js" data-client-key="<?php echo htmlspecialchars(getenv('MIDTRANS_CLIENT_KEY') ?: ''); ?>"></script>
     <script>
         document.addEventListener("DOMContentLoaded", function () {
             var map = L.map('map').setView([-6.200000, 106.816666], 13);
