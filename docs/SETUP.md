@@ -29,6 +29,8 @@ Fill in:
 | `DB_USER` / `DB_PASSWORD` | MySQL credentials |
 | `DB_NAME` | Database name (default `suruhaja`) |
 | `MIDTRANS_SERVER_KEY` | Midtrans server key (sandbox or production) |
+| `MIDTRANS_CLIENT_KEY` | Midtrans client key for the Snap popup |
+| `MIDTRANS_IS_PRODUCTION` | `true` to use the production Snap endpoint |
 | `ADMIN_EMAIL` | Recipient for admin notifications |
 
 `config.php` falls back to defaults (`localhost`, `root`, empty password,
