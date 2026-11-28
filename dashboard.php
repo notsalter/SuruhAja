@@ -2,7 +2,7 @@
 date_default_timezone_set('Asia/Jakarta');
 
 // Mulai sesi untuk autentikasi pengguna
-session_start();
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 if (!isset($_SESSION['username'])) {
     header("Location: login.php");
     exit();
@@ -23,7 +23,6 @@ $result = $stmt->get_result();
 
 // Tutup statement (connection will be closed later by script end)
 $stmt->close();
-?>
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -92,6 +91,7 @@ if ('serviceWorker' in navigator) {
 
         <h3>Riwayat Pesanan</h3>
         <?php if ($result->num_rows > 0): ?>
+            <div class="table-responsive">
             <table class="table table-striped" id="ordersTable">
                 <thead>
                     <tr>
@@ -108,9 +108,19 @@ if ('serviceWorker' in navigator) {
                         <tr data-order-id="<?php echo $order['id']; ?>">
                             <td><?php echo $no++; ?></td>
                             <td><?php echo htmlspecialchars($order['service_name']); ?></td>
-                            <td><?php echo htmlspecialchars($order['order_date']); ?></td>
-                            <td><?php echo htmlspecialchars($order['order_time']); ?></td>
-                            <td id="status-<?php echo $order['id']; ?>"><?php echo htmlspecialchars($order['status'] ?? 'Belum ada status'); ?></td>
+                            <td><?php echo date('d M Y', strtotime($order['order_date'])); ?></td>
+                            <td><?php echo substr($order['order_time'], 0, 5); ?></td>
+                            <?php
+                            $status_classes = [
+                                'Proses' => 'bg-secondary',
+                                'Diterima' => 'bg-info text-dark',
+                                'Dalam Perjalanan' => 'bg-warning text-dark',
+                                'Selesai' => 'bg-success',
+                                'Batal' => 'bg-danger',
+                            ];
+                            $st = $order['status'] ?? 'Belum ada status';
+                            ?>
+                            <td id="status-<?php echo $order['id']; ?>"><span class="badge <?php echo $status_classes[$st] ?? 'bg-secondary'; ?>"><?php echo htmlspecialchars($st); ?></span></td>
                             <td>
                                 <a href="order_detail.php?id=<?php echo $order['id']; ?>" class="btn btn-info btn-sm">Lihat Detail</a>
                             </td>
@@ -118,13 +128,14 @@ if ('serviceWorker' in navigator) {
                     <?php endwhile; ?>
                 </tbody>
             </table>
+            </div>
         <?php else: ?>
             <p>Tidak ada riwayat pesanan.</p>
         <?php endif; ?>
     </section>
 
-    <footer class="bg-light text-center p-3">
-        <p>&copy; 2024 SuruhAja. Semua Hak Dilindungi.</p>
+    <footer class="text-center p-3">
+        <p>&copy; <?php echo date('Y'); ?> SuruhAja. Semua Hak Dilindungi.</p>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
@@ -139,8 +150,15 @@ if ('serviceWorker' in navigator) {
                     .then(data => {
                         if (data.status) {
                             const statusCell = document.getElementById('status-' + orderId);
-                            if (statusCell && statusCell.innerText !== data.status) {
-                                statusCell.innerText = data.status;
+                            if (statusCell) {
+                                const classes = {
+                                    'Proses': 'bg-secondary',
+                                    'Diterima': 'bg-info text-dark',
+                                    'Dalam Perjalanan': 'bg-warning text-dark',
+                                    'Selesai': 'bg-success',
+                                    'Batal': 'bg-danger'
+                                };
+                                statusCell.innerHTML = '<span class="badge ' + (classes[data.status] || 'bg-secondary') + '">' + data.status + '</span>';
                             }
                         }
                     })

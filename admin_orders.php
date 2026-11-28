@@ -1,13 +1,13 @@
 <?php
 include 'config.php';
 include 'csrf.php';
-session_start();
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 if (!isset($_SESSION['username']) || $_SESSION['role'] !== 'admin') {
     header('Location: login.php');
     exit();
 }
 // Fetch all orders
-$stmt = $conn->prepare('SELECT o.id, o.service_name, o.order_date, o.order_time, o.status, o.payment_status, u.username AS customer, d.username AS driver FROM orders o LEFT JOIN users u ON o.user_id = u.id LEFT JOIN users d ON o.driver_id = d.id ORDER BY o.order_date DESC');
+$stmt = $conn->prepare('SELECT o.id, o.service_name, o.order_date, o.order_time, o.status, o.payment_status, u.name AS customer, d.name AS driver FROM orders o LEFT JOIN users u ON o.user_id = u.id LEFT JOIN users d ON o.driver_id = d.id ORDER BY o.order_date DESC');
 $stmt->execute();
 $res = $stmt->get_result();
 $orders = [];
@@ -19,6 +19,7 @@ $stmt->close();
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta charset="UTF-8">
     <title>Admin Orders - SuruhAja</title>
     <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
@@ -43,6 +44,7 @@ if ('serviceWorker' in navigator) {
     <?php if (empty($orders)): ?>
         <p>No orders found.</p>
     <?php else: ?>
+        <div class="overflow-x-auto">
         <table class="table-auto w-full bg-white rounded shadow">
             <thead class="bg-gray-200">
                 <tr>
@@ -85,6 +87,7 @@ if ('serviceWorker' in navigator) {
                 <?php endforeach; ?>
             </tbody>
         </table>
+        </div>
     <?php endif; ?>
     <p class="mt-4"><a href="dashboard.php" class="text-blue-600">← Back to Main Dashboard</a></p>
 </div>

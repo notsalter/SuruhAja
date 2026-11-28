@@ -2,24 +2,26 @@
 date_default_timezone_set('Asia/Jakarta');
 
 // Mulai sesi untuk autentikasi pengguna
-session_start();
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 include 'csrf.php'; // CSRF utilities
 if (!isset($_SESSION['username'])) {
     header("Location: login.php");
     exit();
 }
 
-// Koneksi ke database
-$conn = new mysqli("localhost", "root", "Seychelles84", "suruhaja");
-
-// Cek koneksi
-if ($conn->connect_error) {
-    die("Koneksi gagal: " . $conn->connect_error);
-}
+// Koneksi ke database (config.php memuat .env)
+include 'config.php';
 
 // Ambil user_id dan email dari sesi
 $user_id = $_SESSION['user_id'];
-$email = $_SESSION['email']; // Pastikan email disimpan dalam sesi saat login
+$email = $_SESSION['email'] ?? '';
+if ($email === '') {
+    $email_stmt = $conn->prepare('SELECT email FROM users WHERE id = ?');
+    $email_stmt->bind_param('i', $user_id);
+    $email_stmt->execute();
+    $email = $email_stmt->get_result()->fetch_assoc()['email'] ?? '';
+    $email_stmt->close();
+}
 
 // Jika form disubmit
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -53,9 +55,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit();
     }
 
+    // Ambil nama layanan (juga disimpan ke orders.service_name untuk daftar lama)
+    $svc_stmt = $conn->prepare('SELECT name FROM services WHERE id = ?');
+    $svc_stmt->bind_param('i', $service_id);
+    $svc_stmt->execute();
+    $service_name = $svc_stmt->get_result()->fetch_assoc()['name'] ?? 'Service';
+    $svc_stmt->close();
+
     // Simpan order ke database
-    $stmt = $conn->prepare("INSERT INTO orders (user_id, service_id, order_date, order_time, instructions, latitude, longitude, address, price, status, payment_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Proses', 'pending')");
-    $stmt->bind_param("iisssddsd", $user_id, $service_id, $order_date, $order_time, $instructions, $latitude, $longitude, $address, $gross_amount);
+    $stmt = $conn->prepare("INSERT INTO orders (user_id, service_id, service_name, order_date, order_time, instructions, latitude, longitude, address, price, status, payment_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Proses', 'pending')");
+    $stmt->bind_param("iissssddsd", $user_id, $service_id, $service_name, $order_date, $order_time, $instructions, $latitude, $longitude, $address, $gross_amount);
 
     if ($stmt->execute()) {
         // Ambil ID order yang baru saja dibuat
@@ -67,14 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         \Midtrans\Config::$isProduction = filter_var(getenv('MIDTRANS_IS_PRODUCTION') ?: 'false', FILTER_VALIDATE_BOOLEAN);
 
         // Buat transaksi
-        // Get service name for item details
-$svc_name_stmt = $conn->prepare('SELECT name FROM services WHERE id = ?');
-$svc_name_stmt->bind_param('i', $service_id);
-$svc_name_stmt->execute();
-$svc_name_res = $svc_name_stmt->get_result();
-$service_name = $svc_name_res->fetch_assoc()['name'] ?? 'Service';
-$svc_name_stmt->close();
-$transaction_details = [
+        $transaction_details = [
             'order_id' => $order_id,
             'gross_amount' => (int)$gross_amount, // Gunakan harga yang dikirim dari form
             'redirect_url' => 'dashboard.php' // Ganti dengan URL yang diinginkan
@@ -101,11 +103,20 @@ $transaction_details = [
         ];
 
         // Dapatkan URL Snap
-        $snapToken = \Midtrans\Snap::getSnapToken($transaction_data);
-        
-        // Kirim token ke halaman untuk memunculkan pop-up
-        echo json_encode(['snapToken' => $snapToken]);
-        exit(); // Pastikan exit di sini untuk menghentikan eksekusi lebih lanjut
+        try {
+            $snapToken = \Midtrans\Snap::getSnapToken($transaction_data);
+            echo json_encode(['snapToken' => $snapToken]);
+            exit();
+        } catch (\Exception $e) {
+            error_log('Midtrans Snap error for order ' . $order_id . ': ' . $e->getMessage());
+            // Rollback the pending order so the customer can retry cleanly
+            $del = $conn->prepare('DELETE FROM orders WHERE id = ?');
+            $del->bind_param('i', $order_id);
+            $del->execute();
+            $del->close();
+            echo json_encode(['error' => 'Gagal menginisialisasi pembayaran. Silakan coba lagi.']);
+            exit();
+        }
     } else {
         echo json_encode(['error' => "Gagal membuat pesanan: " . $stmt->error]);
     }
@@ -113,7 +124,6 @@ $transaction_details = [
     $stmt->close();
 }
 }
-$conn->close();
 ?>
 
 <!DOCTYPE html>
@@ -241,8 +251,8 @@ $svc_res = $svc_stmt->get_result();
         </form>
     </section>
 
-    <footer class="bg-light text-center p-3">
-        <p>&copy; 2024 SuruhAja. Semua Hak Dilindungi.</p>
+    <footer class="text-center p-3">
+        <p>&copy; <?php echo date('Y'); ?> SuruhAja. Semua Hak Dilindungi.</p>
     </footer>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>

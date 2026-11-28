@@ -1,28 +1,33 @@
 <?php
 include 'config.php';
-session_start();
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 // Midtrans will POST JSON to this endpoint
 $payload = @file_get_contents('php://input');
 if (!$payload) {
     http_response_code(400);
     exit('No payload');
 }
-// Verify Midtrans signature if server key is set
-$server_key = getenv('MIDTRANS_SERVER_KEY');
-if ($server_key) {
-    $headers = getallheaders();
-    $signature = $headers['X-Signature'] ?? $headers['x-signature'] ?? '';
-    $expected = hash_hmac('sha512', $payload, $server_key);
-    if (!hash_equals($expected, $signature)) {
-        http_response_code(400);
-        exit('Invalid signature');
-    }
-}
 
 $data = json_decode($payload, true);
 if (!is_array($data)) {
     http_response_code(400);
     exit('Invalid JSON');
+}
+
+// Midtrans signature: SHA512(order_id + status_code + gross_amount + server_key)
+$server_key = getenv('MIDTRANS_SERVER_KEY');
+if ($server_key) {
+    $signature = $data['signature_key'] ?? '';
+    $expected = hash('sha512',
+        ($data['order_id'] ?? '') .
+        ($data['status_code'] ?? '') .
+        ($data['gross_amount'] ?? '') .
+        $server_key
+    );
+    if ($signature === '' || !hash_equals($expected, $signature)) {
+        http_response_code(400);
+        exit('Invalid signature');
+    }
 }
 // Expected fields: order_id, transaction_status
 $order_id = $data['order_id'] ?? null;

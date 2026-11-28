@@ -2,48 +2,52 @@
 date_default_timezone_set('Asia/Jakarta');
 
 // Mulai sesi untuk autentikasi pengguna
-session_start();
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 if (!isset($_SESSION['username'])) {
     header("Location: login.php");
     exit();
 }
 
-// Koneksi ke database
-$conn = new mysqli("localhost", "root", "Seychelles84", "suruhaja");
-
-// Cek koneksi
-if ($conn->connect_error) {
-    die("Koneksi gagal: " . $conn->connect_error);
-}
+include 'config.php';
+include 'csrf.php';
 
 // Ambil user_id dan detail pengguna
 $user_id = $_SESSION['user_id'];
+$message = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $new_name = $_POST['name'];  // Ubah dari username menjadi name
-    $new_email = $_POST['email'];
-    $new_password = $_POST['password'];
-    $new_phone = $_POST['phone'];
-
-    // Mengupdate nama dan email (password optional)
-    if (empty($new_password)) {
-        // Update tanpa mengganti password
-        $stmt = $conn->prepare("UPDATE users SET name = ?, email = ?, phone = ? WHERE id = ?");
-        $stmt->bind_param("ssii", $new_name, $new_email, $new_phone, $user_id);
+    if (!validate_csrf_token($_POST['csrf_token'] ?? '')) {
+        $message = "Sesi tidak valid. Muat ulang halaman dan coba lagi.";
     } else {
-        // Update dengan password baru
-        $hashed_password = password_hash($new_password, PASSWORD_DEFAULT); // Hash password for security
-        $stmt = $conn->prepare("UPDATE users SET name = ?, email = ?, phone = ?, password = ? WHERE id = ?");
-        $stmt->bind_param("sssi", $new_name, $new_email, $new_phone, $hashed_password, $user_id);
-    }
+        $new_name = trim($_POST['name'] ?? '');
+        $new_email = trim($_POST['email'] ?? '');
+        $new_password = $_POST['password'] ?? '';
+        $new_phone = trim($_POST['phone'] ?? '');
 
-    if ($stmt->execute()) {
-        $message = "Profil berhasil diperbarui.";
-    } else {
-        $message = "Gagal memperbarui profil: " . $stmt->error;
-    }
+        if ($new_name === '' || !filter_var($new_email, FILTER_VALIDATE_EMAIL)) {
+            $message = "Nama dan email yang valid wajib diisi.";
+        } elseif (empty($new_password)) {
+            // Update tanpa mengganti password
+            $stmt = $conn->prepare("UPDATE users SET name = ?, email = ?, phone = ? WHERE id = ?");
+            $stmt->bind_param("sssi", $new_name, $new_email, $new_phone, $user_id);
+        } else {
+            // Update dengan password baru
+            $hashed_password = password_hash($new_password, PASSWORD_DEFAULT);
+            $stmt = $conn->prepare("UPDATE users SET name = ?, email = ?, phone = ?, password = ? WHERE id = ?");
+            $stmt->bind_param("ssssi", $new_name, $new_email, $new_phone, $hashed_password, $user_id);
+        }
 
-    $stmt->close();
+        if (isset($stmt)) {
+            if ($stmt->execute()) {
+                $_SESSION['username'] = $new_name;
+                $_SESSION['email'] = $new_email;
+                $message = "Profil berhasil diperbarui.";
+            } else {
+                $message = "Gagal memperbarui profil.";
+            }
+            $stmt->close();
+        }
+    }
 }
 
 // Ambil detail pengguna untuk diisi dalam form
@@ -95,7 +99,7 @@ if ('serviceWorker' in navigator) {
     <header>
         <nav class="navbar navbar-expand-lg navbar-light bg-light">
             <div class="container">
-                <a class="navbar-brand" href="#">SuruhAja</a>
+                <a class="navbar-brand" href="index.php">SuruhAja</a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
@@ -122,7 +126,13 @@ if ('serviceWorker' in navigator) {
 
     <section class="container my-5">
         <h2 class="text-center">Halaman Profil</h2>
+        <?php if ($message): ?>
+            <div class="alert <?php echo strpos($message, 'berhasil') !== false ? 'alert-success' : 'alert-danger'; ?> mx-auto" style="max-width: 600px;">
+                <?php echo htmlspecialchars($message); ?>
+            </div>
+        <?php endif; ?>
         <form action="profile.php" method="POST">
+            <input type="hidden" name="csrf_token" value="<?php echo generate_csrf_token(); ?>">
             <div class="mb-3">
                 <label for="name" class="form-label">Nama Pengguna:</label>
                 <input type="text" id="name" name="name" class="form-control" value="<?php echo htmlspecialchars($user['name']); ?>" required>
@@ -137,14 +147,14 @@ if ('serviceWorker' in navigator) {
             </div>
             <div class="mb-3">
                 <label for="password" class="form-label">Password Baru:</label>
-                <input type="password" id="password" name="password" class="form-control" placeholder="Isi jika ingin mengganti password">
+                <input type="password" id="password" name="password" class="form-control" placeholder="Isi jika ingin mengganti password" autocomplete="new-password">
             </div>
             <button type="submit" class="btn btn-primary">Simpan</button>
         </form>
     </section>
 
-    <footer class="bg-light text-center p-3">
-        <p>&copy; 2024 SuruhAja. Semua Hak Dilindungi.</p>
+    <footer class="text-center p-3">
+        <p>&copy; <?php echo date('Y'); ?> SuruhAja. Semua Hak Dilindungi.</p>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>

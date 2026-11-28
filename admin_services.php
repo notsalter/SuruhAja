@@ -1,7 +1,7 @@
 <?php
 include 'config.php';
 include 'csrf.php';
-session_start();
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 
 // Only admin can access
 if (!isset($_SESSION['username']) || $_SESSION['role'] !== 'admin') {
@@ -100,6 +100,7 @@ if ($res) {
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta charset="UTF-8">
     <title>Admin – Manage Services</title>
     <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
@@ -142,6 +143,7 @@ if ('serviceWorker' in navigator) {
     </form>
 
     <!-- Existing Services Table -->
+    <div class="overflow-x-auto">
     <table class="min-w-full bg-white">
         <thead class="bg-gray-200">
             <tr>
@@ -167,7 +169,7 @@ if ('serviceWorker' in navigator) {
                         <input type="hidden" name="id" value="<?php echo $svc['id']; ?>">
                         <input type="text" name="name" value="<?php echo htmlspecialchars($svc['name']); ?>" class="border p-1 w-24" required>
                         <input type="number" step="0.01" name="price" value="<?php echo $svc['price']; ?>" class="border p-1 w-20" required>
-                        <input type="text" name="image" value="<?php echo htmlspecialchars($svc['image']); ?>" class="border p-1 w-32">
+                        <input type="text" name="image" value="<?php echo htmlspecialchars($svc['image'] ?? ''); ?>" class="border p-1 w-32">
                         <button type="submit" class="bg-yellow-500 text-white py-1 px-2 rounded">Save</button>
                     </form>
                     <!-- Delete Form -->
@@ -182,6 +184,7 @@ if ('serviceWorker' in navigator) {
         <?php endforeach; ?>
         </tbody>
     </table>
+    </div>
     <p class="mt-4"><a href="index.php" class="text-blue-600">← Back to Home</a></p>
 </div>
 </body>

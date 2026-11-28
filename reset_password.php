@@ -1,7 +1,7 @@
 <?php
 include 'config.php';
 include 'csrf.php';
-session_start();
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // CSRF check
@@ -38,6 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta charset="UTF-8">
     <title>Reset Password</title>
     <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
@@ -58,7 +59,7 @@ if ('serviceWorker' in navigator) {
 </head>
 <body class="bg-gray-100">
 <div class="flex items-center justify-center min-h-screen">
-    <div class="bg-white p-8 rounded-lg shadow-lg w-96">
+    <div class="bg-white p-8 rounded-lg shadow-lg w-full max-w-md mx-4">
         <h2 class="text-2xl font-bold mb-6 text-center">Reset Password</h2>
         <?php if (isset($error)): ?>
             <div class="mb-4 text-red-500"><?php echo $error; ?></div>

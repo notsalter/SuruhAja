@@ -1,7 +1,7 @@
 <?php
 include 'config.php'; // Sertakan koneksi database
 include 'csrf.php'; // CSRF utilities
-session_start();
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 
 $successMessage = "";
 
@@ -58,7 +58,7 @@ if ('serviceWorker' in navigator) {
 </head>
 <body class="bg-gray-100">
     <div class="flex items-center justify-center min-h-screen">
-        <div class="bg-white p-8 rounded-lg shadow-lg">
+        <div class="bg-white p-8 rounded-lg shadow-lg w-full max-w-md mx-4">
             <h2 class="text-2xl font-bold mb-6 text-center">Daftar</h2>
             <form method="POST" action="register.php">
                 <input type="hidden" name="csrf_token" value="<?php echo generate_csrf_token(); ?>">

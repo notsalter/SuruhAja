@@ -1,7 +1,7 @@
 <?php
 include 'config.php';
 include 'csrf.php';
-session_start();
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 if (!isset($_SESSION['username']) || $_SESSION['role'] !== 'customer') {
     http_response_code(403);
     exit('Unauthorized');
@@ -12,7 +12,7 @@ if ($order_id <= 0) {
     die('Invalid order ID');
 }
 // Fetch order details
-$stmt = $conn->prepare('SELECT o.driver_id, o.status, u.username AS driver_name FROM orders o JOIN users u ON o.driver_id = u.id WHERE o.id = ? AND o.user_id = ?');
+$stmt = $conn->prepare('SELECT o.driver_id, o.status, u.name AS driver_name FROM orders o JOIN users u ON o.driver_id = u.id WHERE o.id = ? AND o.user_id = ?');
 $stmt->bind_param('ii', $order_id, $user_id);
 $stmt->execute();
 $res = $stmt->get_result();
@@ -73,6 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta charset="UTF-8">
     <title>Rate Driver</title>
     <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">

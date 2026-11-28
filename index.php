@@ -1,6 +1,6 @@
 <?php
 // Mulai sesi
-session_start();
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 
 // Periksa apakah pengguna sudah login
 $is_logged_in = isset($_SESSION['username']);
@@ -132,8 +132,8 @@ if ('serviceWorker' in navigator) {
         </div>
     </section>
 
-    <footer class="bg-light text-center p-3">
-        <p>&copy; 2024 SuruhAja. Semua Hak Dilindungi.</p>
+    <footer class="text-center p-3">
+        <p>&copy; <?php echo date('Y'); ?> SuruhAja. Semua Hak Dilindungi.</p>
         <div class="social-media">
             <a href="#" class="me-2">Instagram</a> |
             <a href="#" class="me-2">Facebook</a> |

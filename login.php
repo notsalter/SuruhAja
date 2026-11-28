@@ -1,7 +1,7 @@
 <?php 
 include 'config.php'; // Menyertakan koneksi database
 include 'csrf.php'; // CSRF utilities
-session_start();
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     // CSRF protection
@@ -14,7 +14,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $password = $_POST['password'];
 
     // Mempersiapkan query untuk mencari pengguna
-    $stmt = $conn->prepare("SELECT id, name, password, role FROM users WHERE email = ?");
+    $stmt = $conn->prepare("SELECT id, name, email, password, role FROM users WHERE email = ?");
     $stmt->bind_param("s", $username);
     $stmt->execute();
     $result = $stmt->get_result();
@@ -28,10 +28,17 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             // Simpan data pengguna dalam session
             $_SESSION['user_id'] = $user['id'];
             $_SESSION['username'] = $user['name'];
+            $_SESSION['email'] = $user['email'];
             $_SESSION['role'] = $user['role'];
 
             // Redirect ke dashboard
-            header("Location: dashboard.php");
+            if ($user['role'] === 'driver') {
+                header("Location: driver_dashboard.php");
+            } elseif ($user['role'] === 'admin') {
+                header("Location: admin_dashboard.php");
+            } else {
+                header("Location: dashboard.php");
+            }
             exit();
         } else {
             $error = "Password salah!";
@@ -71,7 +78,7 @@ if ('serviceWorker' in navigator) {
 </head>
 <body class="bg-gray-100">
     <div class="flex items-center justify-center min-h-screen">
-        <div class="bg-white p-8 rounded-lg shadow-lg">
+        <div class="bg-white p-8 rounded-lg shadow-lg w-full max-w-md mx-4">
             <h2 class="text-2xl font-bold mb-6 text-center">Login</h2>
             <form method="POST" action="login.php">
                 <input type="hidden" name="csrf_token" value="<?php echo generate_csrf_token(); ?>">

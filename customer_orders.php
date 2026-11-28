@@ -1,7 +1,7 @@
 <?php
 include 'config.php';
 include 'csrf.php';
-session_start();
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 if (!isset($_SESSION['username']) || $_SESSION['role'] !== 'customer') {
     header('Location: login.php');
     exit();
@@ -21,6 +21,7 @@ $stmt->close();
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta charset="UTF-8">
     <title>My Orders - SuruhAja</title>
     <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
@@ -45,6 +46,7 @@ if ('serviceWorker' in navigator) {
     <?php if (empty($orders)): ?>
         <p>No orders yet.</p>
     <?php else: ?>
+        <div class="overflow-x-auto">
         <table class="table-auto w-full bg-white rounded shadow">
             <thead class="bg-gray-200">
                 <tr>
@@ -69,7 +71,7 @@ if ('serviceWorker' in navigator) {
                             <?php
                             if ($order['driver_id']) {
                                 // fetch driver name
-                                $dstmt = $conn->prepare('SELECT username FROM users WHERE id = ?');
+                                $dstmt = $conn->prepare('SELECT name FROM users WHERE id = ?');
                                 $dstmt->bind_param('i', $order['driver_id']);
                                 $dstmt->execute();
                                 $dres = $dstmt->get_result();
@@ -104,6 +106,7 @@ if ('serviceWorker' in navigator) {
                 <?php endforeach; ?>
             </tbody>
         </table>
+        </div>
     <?php endif; ?>
     <p class="mt-4"><a href="dashboard.php" class="text-blue-600">← Back to Dashboard</a></p>
 </div>

@@ -1,7 +1,7 @@
 <?php
 include 'config.php';
 include 'csrf.php';
-session_start();
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 if (!isset($_SESSION['username']) || $_SESSION['role'] !== 'driver') {
     header('Location: login.php');
     exit();
