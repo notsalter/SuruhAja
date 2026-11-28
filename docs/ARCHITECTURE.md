@@ -2,9 +2,10 @@
 
 ## Request model
 
-Plain PHP pages, no framework. Every page includes `config.php`, which loads
-`.env` (if present) and opens a `mysqli` connection. `csrf.php` provides
-`generate_csrf_token()` / `validate_csrf_token()` backed by the PHP session.
+Plain PHP pages, no framework. Every page requires `src/bootstrap.php`, which
+loads `.env`, starts the session once, opens the `mysqli` connection and loads the
+CSRF and notification helpers. `src/config.php` holds the connection itself and
+`src/csrf.php` provides `generate_csrf_token()` / `validate_csrf_token()`.
 
 Sessions carry three values after login: `user_id`, `username` (the user's
 `name`), and `role`.
@@ -13,11 +14,11 @@ Sessions carry three values after login: `user_id`, `username` (the user's
 
 | Area | Files |
 |---|---|
-| Public | `index.php`, `login.php`, `register.php`, `reset_password.php`, `reset_password_confirm.php`, `logout.php` |
-| Customer | `dashboard.php`, `order.php`, `order_detail.php`, `customer_orders.php`, `customer_order_detail.php`, `review_order.php`, `cancel_order.php`, `profile.php` |
-| Driver | `driver_dashboard.php`, `accept_order.php`, `driver_update_status.php`, `driver_profile.php`, `order_status.php` |
-| Admin | `admin_dashboard.php`, `admin_orders.php`, `admin_update_status.php`, `admin_services.php` |
-| Integrations | `order_payment_callback.php` (Midtrans webhook) |
+| Public | `index.php`, `auth/login.php`, `auth/register.php`, `auth/reset_password.php`, `auth/reset_password_confirm.php`, `auth/logout.php` |
+| Customer | `customer/dashboard.php`, `customer/order.php`, `customer/order_detail.php`, `customer/orders.php`, `customer/order_view.php`, `customer/review_order.php`, `customer/cancel_order.php`, `customer/profile.php` |
+| Driver | `driver/dashboard.php`, `driver/accept_order.php`, `driver/update_status.php`, `driver/profile.php` |
+| Admin | `admin/dashboard.php`, `admin/orders.php`, `admin/update_status.php`, `admin/services.php` |
+| Integrations | `api/payment_callback.php` (Midtrans webhook), `api/status.php` (polling) |
 
 Role checks are per-page (`$_SESSION['role']`), and object-level checks confirm
 ownership (for example a customer may only cancel their own order).

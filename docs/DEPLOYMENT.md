@@ -7,9 +7,10 @@ docker compose up --build
 ```
 
 The compose file mounts the working tree into the container and publishes the
-app on port 8080 and MySQL on 3306. It is fine for development, not for
-production: the database password is a placeholder and the source is mounted
-read-write.
+app on port 8080 and MySQL on 3306. The image sets Apache's `DocumentRoot` to
+`public/`, so `src/`, `migrations/` and `docs/` are never served. It is fine for
+development, not for production: the database password is a placeholder and the
+source is mounted read-write.
 
 ## Production checklist
 

@@ -49,10 +49,35 @@ Midtrans ──webhook──► order_payment_callback.php
                       verifies signature_key, updates payment_status
 ```
 
-There is no framework and no build step: each page includes `config.php`
-(`.env` loader + connection) and `csrf.php`. Sessions carry `user_id`, `username`,
-`email` and `role`; every page checks the role it needs and object ownership
-where it matters.
+There is no framework and no build step: every page requires `src/bootstrap.php`
+(timezone, session, database, CSRF and mail helpers). Sessions carry `user_id`,
+`username`, `email` and `role`; every page checks the role it needs and object
+ownership where it matters.
+
+## Project layout
+
+```text
+public/                 # the only web-exposed folder (Apache DocumentRoot)
+├── index.php
+├── auth/               # login, register, logout, password reset
+├── customer/           # dashboard, order, detail, history, review, profile
+├── driver/             # dashboard, accept, status updates, profile
+├── admin/              # dashboard, orders, status overrides, services
+├── api/                # status polling, payment webhook
+├── assets/             # css, service illustrations, PWA icons
+├── manifest.webmanifest
+├── sw.js
+└── offline.html
+src/                    # shared PHP, never served directly
+├── bootstrap.php
+├── config.php
+├── csrf.php
+├── notifications.php
+└── utils.php
+migrations/             # SQL, run in the order documented in docs/DATABASE.md
+tests/                  # PHPUnit
+docs/                   # project documentation
+```
 
 ## Run it locally
 

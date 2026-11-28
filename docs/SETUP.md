@@ -33,7 +33,7 @@ Fill in:
 | `MIDTRANS_IS_PRODUCTION` | `true` to use the production Snap endpoint |
 | `ADMIN_EMAIL` | Recipient for admin notifications |
 
-`config.php` falls back to defaults (`localhost`, `root`, empty password,
+`src/config.php` falls back to defaults (`localhost`, `root`, empty password,
 `suruhaja`) when a variable is missing, but `.env` is the supported path.
 `.env` is git-ignored; only `.env.example` is committed.
 
@@ -60,10 +60,10 @@ and `users`/`orders` before the review and password-reset tables.
 
 ## 4. Run it
 
-**With PHP's built-in server:**
+**With PHP's built-in server (document root is `public/`):**
 
 ```bash
-php -S localhost:8000
+php -S localhost:8000 -t public
 ```
 
 **With Docker Compose (app on port 8080, MySQL on 3306):**
