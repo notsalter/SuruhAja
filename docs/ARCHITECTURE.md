@@ -82,8 +82,7 @@ Service workers only run over HTTPS (or `localhost`).
 ## Known quirks
 
 - Some pages use Bootstrap 5, others Tailwind, both from CDNs.
-- `users.name` is the display name, but a few queries read `users.username`
-  (see `DATABASE.md`). The schema must satisfy both or those queries need
-  aligning.
-- `orders.service_name` is read by several admin/driver queries while new
-  orders store `service_id`; the base schema predates the foreign key.
+- `orders.service_name` duplicates `services.name` for older list queries; new
+  orders write both the foreign key and the name.
+- The base `users`/`orders` schema predates the migration folder (see
+  `DATABASE.md`).

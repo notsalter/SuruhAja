@@ -3,8 +3,8 @@
 ## Controls in place
 
 - **CSRF** — session-backed tokens (`csrf.php`) on every state-changing form,
-  including login, registration, orders, status updates, cancellations, reviews
-  and password resets.
+  including login, registration, profile updates, orders, status updates,
+  cancellations, reviews and password resets.
 - **SQL injection** — prepared statements throughout; no string interpolation of
   user input into queries.
 - **Passwords** — `password_hash()` / `password_verify()`; reset tokens are

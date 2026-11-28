@@ -19,8 +19,8 @@ folder, so a fresh install needs the base tables created first.
 | `vehicle` | VARCHAR | drivers only |
 | `license_plate` | VARCHAR | drivers only |
 
-> Some queries read `u.username`. If your schema has no `username` column,
-> either add one (mirroring `name`) or change those queries to `u.name`.
+> The code reads `name` consistently for display and driver lookup. If an older
+> database has a separate `username` column, it is unused.
 
 ### `orders`
 
